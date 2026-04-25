@@ -1,6 +1,12 @@
-# 🌍 Figma App Screenshot Translator 
+# 🌍 Figma App Screenshot Translator
 
-Figma plugin that translates your text layers using Google Gemini.
+![Figma App Screenshot Translator](docs/screenshot.png)
+
+Bulk translate all your app store screenshots in Figma using Google Gemini. No more copy-pasting!
+
+- create your screenshots in Figma for one language
+- translate in bulk to 38 languages
+- automatically rename frames to `langCode_N` (e.g. `fr_1`, `fr_2`)
 
 ## ✨ Features
 
@@ -11,20 +17,23 @@ Figma plugin that translates your text layers using Google Gemini.
 
 ## 📦 Installation
 
-1. Clone the repo.
-   ```bash
-   git clone <repo-url>
-   cd figma_translator
-   ```
-2. Install deps.
-   ```bash
-   npm install
-   ```
-3. Build.
-   ```bash
-   npx tsc
-   ```
-4. In Figma: `Plugins → Development → Import plugin from manifest...` and select `manifest.json`.
+No Node, no build — just 3 files.
+
+1. Download the repo as ZIP (`Code → Download ZIP`) and unzip it.
+2. In Figma: `Plugins → Development → Import plugin from manifest...` and select `manifest.json`.
+
+That's it. Only `manifest.json`, `code.js`, and `ui.html` are needed at runtime.
+
+### 🧑‍💻 Dev setup (optional)
+
+If you want to edit the TypeScript source:
+
+```bash
+git clone <repo-url>
+cd figma_translator
+npm install
+npx tsc        # rebuilds code.js from code.ts
+```
 
 ## 🔑 Configuration
 
@@ -40,4 +49,10 @@ Figma plugin that translates your text layers using Google Gemini.
 
 - TypeScript (Figma sandbox)
 - HTML/JS (UI iframe)
-- Gemini 2.5 Flash API
+- Gemini API for translation
+
+## Author
+Made with ❤️ by Gautier. 
+
+![ApparenceKit flutter template](docs/flutter_template.png)
+Check [ApparenceKit flutter template](https://apparenceKit.dev) to bootstrap your next iOS or Android app with a beautiful design and ready-to-use components.
