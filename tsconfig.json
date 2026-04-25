@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2017"],
+    "strict": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "files": ["code.ts"]
+}

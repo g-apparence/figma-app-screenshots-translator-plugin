@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #333; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  label { font-weight: 600; display: block; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+  input:focus, select:focus { outline: none; border-color: #18a0fb; }
+  button { padding: 10px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #18a0fb; color: #fff; }
+  .btn-primary:disabled { opacity: 0.5; cursor: default; }
+  .btn-secondary { background: #e5e5e5; color: #333; }
+  .status { font-size: 12px; color: #666; min-height: 18px; }
+  .status.error { color: #e53e3e; }
+  .buttons { display: flex; gap: 8px; }
+  .buttons button { flex: 1; }
+  #log { margin-top: 8px; background: #1e1e1e; color: #0f0; font-family: monospace; font-size: 11px; padding: 8px; border-radius: 6px; min-height: 60px; max-height: 160px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+  <div>
+    <label>Gemini API Key</label>
+    <input type="password" id="apiKey" placeholder="Enter your Gemini API key" />
+  </div>
+  <div>
+    <label>Target Language</label>
+    <select id="lang">
+      <option value="Arabic">Arabic (ar-SA)</option>
+      <option value="Catalan">Catalan (ca)</option>
+      <option value="Chinese (Simplified)">Chinese Simplified (zh-Hans)</option>
+      <option value="Chinese (Traditional)">Chinese Traditional (zh-Hant)</option>
+      <option value="Croatian">Croatian (hr)</option>
+      <option value="Czech">Czech (cs)</option>
+      <option value="Danish">Danish (da)</option>
+      <option value="Dutch">Dutch (nl-NL)</option>
+      <option value="English (Australia)">English - Australia (en-AU)</option>
+      <option value="English (Canada)">English - Canada (en-CA)</option>
+      <option value="English (United Kingdom)">English - UK (en-GB)</option>
+      <option value="English (United States)">English - US (en-US)</option>
+      <option value="Finnish">Finnish (fi)</option>
+      <option value="French">French (fr-FR)</option>
+      <option value="French (Canada)">French - Canada (fr-CA)</option>
+      <option value="German">German (de-DE)</option>
+      <option value="Greek">Greek (el)</option>
+      <option value="Hebrew">Hebrew (he)</option>
+      <option value="Hindi">Hindi (hi)</option>
+      <option value="Hungarian">Hungarian (hu)</option>
+      <option value="Indonesian">Indonesian (id)</option>
+      <option value="Italian">Italian (it)</option>
+      <option value="Japanese">Japanese (ja)</option>
+      <option value="Korean">Korean (ko)</option>
+      <option value="Malay">Malay (ms)</option>
+      <option value="Norwegian">Norwegian (no)</option>
+      <option value="Polish">Polish (pl)</option>
+      <option value="Portuguese (Brazil)">Portuguese - Brazil (pt-BR)</option>
+      <option value="Portuguese (Portugal)">Portuguese - Portugal (pt-PT)</option>
+      <option value="Romanian">Romanian (ro)</option>
+      <option value="Russian">Russian (ru)</option>
+      <option value="Slovak">Slovak (sk)</option>
+      <option value="Spanish (Mexico)">Spanish - Mexico (es-MX)</option>
+      <option value="Spanish (Spain)">Spanish - Spain (es-ES)</option>
+      <option value="Swedish">Swedish (sv)</option>
+      <option value="Thai">Thai (th)</option>
+      <option value="Turkish">Turkish (tr)</option>
+      <option value="Ukrainian">Ukrainian (uk)</option>
+      <option value="Vietnamese">Vietnamese (vi)</option>
+    </select>
+  </div>
+  <div class="buttons">
+    <button class="btn-primary" id="translateBtn" onclick="onTranslate()">Translate Selection</button>
+    <button class="btn-primary" id="bulkBtn" onclick="onBulk()" style="background:#7b61ff">Bulk Translate Frames</button>
+    <button class="btn-secondary" id="cancelBtn" onclick="onCancel()">Close</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="log">--- LOG ---</div>
+
+<script>
+  // Log function first, before anything else
+  function log(msg) {
+    try {
+      var el = document.getElementById("log");
+      var ts = new Date().toLocaleTimeString();
+      el.textContent += "\n[" + ts + "] " + msg;
+      el.scrollTop = el.scrollHeight;
+    } catch(e) {}
+  }
+
+  log("Script started");
+
+  // Wrap everything in try/catch so we can see errors
+  try {
+    var apiKeyInput = document.getElementById("apiKey");
+    var langSelect = document.getElementById("lang");
+    var translateBtn = document.getElementById("translateBtn");
+    var statusEl = document.getElementById("status");
+    log("Elements found OK");
+  } catch(e) {
+    log("ERROR finding elements: " + e.message);
+  }
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text;
+    statusEl.className = isError ? "status error" : "status";
+  }
+
+  function saveKey() {
+    var key = apiKeyInput.value.trim();
+    if (key) {
+      parent.postMessage({ pluginMessage: { type: "saveKey", key: key } }, "*");
+      log("API key saved");
+    }
+  }
+
+  apiKeyInput.addEventListener("change", saveKey);
+
+  function onTranslate() {
+    log("Translate clicked");
+    try {
+      var key = apiKeyInput.value.trim();
+      saveKey();
+      log("API key length: " + key.length);
+      log("Target lang: " + langSelect.value);
+      if (!key) {
+        setStatus("Please enter your API key.", true);
+        return;
+      }
+      setStatus("Reading selected layers...");
+      translateBtn.disabled = true;
+      log("Posting 'translate' to sandbox...");
+      parent.postMessage({ pluginMessage: { type: "translate", targetLang: langSelect.value } }, "*");
+      log("Posted.");
+    } catch(e) {
+      log("ERROR in onTranslate: " + e.message);
+    }
+  }
+
+  var langCodes = {
+    "Arabic": "ar", "Catalan": "ca", "Chinese (Simplified)": "zh-Hans",
+    "Chinese (Traditional)": "zh-Hant", "Croatian": "hr", "Czech": "cs",
+    "Danish": "da", "Dutch": "nl", "English (Australia)": "en-AU",
+    "English (Canada)": "en-CA", "English (United Kingdom)": "en-GB",
+    "English (United States)": "en-US", "Finnish": "fi", "French": "fr",
+    "French (Canada)": "fr-CA", "German": "de", "Greek": "el",
+    "Hebrew": "he", "Hindi": "hi", "Hungarian": "hu", "Indonesian": "id",
+    "Italian": "it", "Japanese": "ja", "Korean": "ko", "Malay": "ms",
+    "Norwegian": "no", "Polish": "pl", "Portuguese (Brazil)": "pt-BR",
+    "Portuguese (Portugal)": "pt-PT", "Romanian": "ro", "Russian": "ru",
+    "Slovak": "sk", "Spanish (Mexico)": "es-MX", "Spanish (Spain)": "es-ES",
+    "Swedish": "sv", "Thai": "th", "Turkish": "tr", "Ukrainian": "uk",
+    "Vietnamese": "vi"
+  };
+
+  function onBulk() {
+    log("Bulk clicked");
+    try {
+      var key = apiKeyInput.value.trim();
+      saveKey();
+      if (!key) {
+        setStatus("Please enter your API key.", true);
+        return;
+      }
+      var lang = langSelect.value;
+      var code = langCodes[lang] || lang.toLowerCase().slice(0, 2);
+      log("Bulk translate, lang=" + lang + " code=" + code);
+      setStatus("Reading frames...");
+      document.getElementById("bulkBtn").disabled = true;
+      parent.postMessage({ pluginMessage: { type: "bulk", targetLang: lang, langCode: code } }, "*");
+    } catch(e) {
+      log("ERROR in onBulk: " + e.message);
+    }
+  }
+
+  function onCancel() {
+    log("Cancel clicked");
+    parent.postMessage({ pluginMessage: { type: "cancel" } }, "*");
+  }
+
+  // Listen for messages from the plugin sandbox
+  window.onmessage = function(event) {
+    try {
+      var msg = event.data.pluginMessage;
+      if (!msg) { log("msg with no pluginMessage"); return; }
+      log("Sandbox msg: type=" + msg.type);
+
+      if (msg.type === "loadKey") {
+        log("Loaded saved API key");
+        apiKeyInput.value = msg.key;
+      }
+
+      if (msg.type === "bulkTexts") {
+        log("Bulk: got " + msg.frames.length + " frame(s)");
+        bulkTranslate(msg.frames, msg.targetLang, msg.langCode);
+      }
+
+      if (msg.type === "texts") {
+        log("Got " + msg.texts.length + " text(s)");
+        for (var i = 0; i < msg.texts.length; i++) {
+          log("  [" + i + "] " + JSON.stringify(msg.texts[i].text).slice(0, 60));
+        }
+        translateTexts(msg.texts, msg.targetLang);
+      }
+
+      if (msg.type === "error") {
+        log("Sandbox error: " + msg.message);
+        setStatus(msg.message, true);
+        translateBtn.disabled = false;
+      }
+
+      if (msg.type === "done") {
+        log("Done! count=" + msg.count);
+        setStatus("Translated " + msg.count + " item(s) successfully.");
+        translateBtn.disabled = false;
+        document.getElementById("bulkBtn").disabled = false;
+      }
+    } catch(e) {
+      log("ERROR in onmessage: " + e.message);
+    }
+  };
+
+  async function translateTexts(texts, targetLang) {
+    try {
+      var apiKey = apiKeyInput.value.trim();
+      var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+      log("API URL: ...key=***");
+
+      var results = [];
+      for (var i = 0; i < texts.length; i++) {
+        setStatus("Translating " + (i + 1) + " of " + texts.length + "...");
+        log("Fetching " + (i + 1) + "/" + texts.length);
+
+        var resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: "Translate the following text to " + targetLang + ". Return ONLY the translated text, nothing else.\n\n" + texts[i].text
+              }]
+            }]
+          })
+        });
+
+        log("Status: " + resp.status);
+        if (!resp.ok) {
+          var errBody = await resp.text();
+          log("API error: " + errBody.slice(0, 200));
+          setStatus("API error: " + resp.status + ". Check your key.", true);
+          translateBtn.disabled = false;
+          return;
+        }
+
+        var data = await resp.json();
+        log("Response: " + JSON.stringify(data).slice(0, 200));
+        var translated = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        if (translated) translated = translated.trim();
+        log("Translated: " + (translated || "(empty)").slice(0, 80));
+
+        if (!translated) {
+          setStatus("Unexpected API response.", true);
+          translateBtn.disabled = false;
+          return;
+        }
+        results.push({ id: texts[i].id, translated: translated });
+      }
+
+      log("Sending " + results.length + " result(s) back to sandbox");
+      parent.postMessage({ pluginMessage: { type: "translated", results: results } }, "*");
+    } catch(e) {
+      log("ERROR in translateTexts: " + e.message);
+      setStatus("Error: " + e.message, true);
+      translateBtn.disabled = false;
+    }
+  }
+
+  async function bulkTranslate(frames, targetLang, langCode) {
+    try {
+      var apiKey = apiKeyInput.value.trim();
+      var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+      var resultFrames = [];
+      var totalTexts = 0;
+      for (var f = 0; f < frames.length; f++) { totalTexts += frames[f].texts.length; }
+      log("Bulk: " + frames.length + " frames, " + totalTexts + " text nodes total");
+
+      var doneCount = 0;
+      for (var f = 0; f < frames.length; f++) {
+        var frame = frames[f];
+        var translatedTexts = [];
+        log("Frame " + (f + 1) + "/" + frames.length + ": " + frame.frameName + " (" + frame.texts.length + " texts)");
+
+        for (var i = 0; i < frame.texts.length; i++) {
+          doneCount++;
+          setStatus("Translating text " + doneCount + "/" + totalTexts + " (frame " + (f + 1) + "/" + frames.length + ")...");
+          log("  Text " + (i + 1) + "/" + frame.texts.length);
+
+          var resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: "Translate the following text to " + targetLang + ". Return ONLY the translated text, nothing else.\n\n" + frame.texts[i].text
+                }]
+              }]
+            })
+          });
+
+          log("  Status: " + resp.status);
+          if (!resp.ok) {
+            var errBody = await resp.text();
+            log("  API error: " + errBody.slice(0, 200));
+            setStatus("API error: " + resp.status, true);
+            document.getElementById("bulkBtn").disabled = false;
+            return;
+          }
+
+          var data = await resp.json();
+          var translated = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+          if (translated) translated = translated.trim();
+          log("  Translated: " + (translated || "(empty)").slice(0, 60));
+
+          if (!translated) {
+            setStatus("Unexpected API response.", true);
+            document.getElementById("bulkBtn").disabled = false;
+            return;
+          }
+          translatedTexts.push({ id: frame.texts[i].id, translated: translated });
+        }
+
+        resultFrames.push({
+          frameId: frame.frameId,
+          texts: translatedTexts,
+          newName: langCode + "_" + (f + 1)
+        });
+      }
+
+      log("Bulk done, sending " + resultFrames.length + " frame(s) back");
+      parent.postMessage({ pluginMessage: { type: "bulkTranslated", frames: resultFrames } }, "*");
+    } catch(e) {
+      log("ERROR in bulkTranslate: " + e.message);
+      setStatus("Error: " + e.message, true);
+      document.getElementById("bulkBtn").disabled = false;
+    }
+  }
+
+  log("Setup complete");
+</script>
+</body>
+</html>
