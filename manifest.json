@@ -6,6 +6,9 @@
   "ui": "ui.html",
   "editorType": ["figma"],
   "networkAccess": {
-    "allowedDomains": ["https://generativelanguage.googleapis.com"]
+    "allowedDomains": [
+      "https://generativelanguage.googleapis.com",
+      "https://cdnjs.cloudflare.com"
+    ]
   }
 }
